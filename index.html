@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍎 Olma Topish O'yini</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a2e1a 0%, #0f1f0f 60%, #1a1a0a 100%);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #f0efe8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  #app { width: 100%; max-width: 680px; }
+
+  #header { text-align: center; margin-bottom: 1.5rem; }
+  #header h1 { font-size: 2rem; font-weight: 700; color: #f5e642; text-shadow: 0 0 20px rgba(245,230,66,0.3); }
+  #header p { font-size: 13px; color: rgba(255,255,255,0.4); margin-top: 4px; }
+
+  #hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .hud-pill {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 5px 16px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.55);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .hud-pill span { font-weight: 600; color: #f5e642; font-size: 14px; }
+  #timer-pill.urgent { background: rgba(220,50,50,0.25); border-color: rgba(220,50,50,0.5); }
+  #timer-pill.urgent .tval { color: #ff6b6b; }
+
+  #game-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 20px;
+    padding: 1.75rem 1.5rem;
+  }
+  #level-label { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 4px; }
+  #level-title { font-size: 20px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  #instruction { font-size: 13px; color: rgba(255,255,255,0.45); margin-bottom: 1.5rem; min-height: 20px; }
+
+  #progress-bar-wrap { height: 3px; background: rgba(255,255,255,0.07); border-radius: 99px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-bar { height: 100%; background: #f5e642; border-radius: 99px; width: 0%; transition: width 0.4s ease; }
+
+  #grid { display: flex; flex-direction: column; gap: 12px; margin-bottom: 1.25rem; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .apple-btn {
+    width: 70px; height: 70px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.06);
+    font-size: 34px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.13s, border-color 0.13s, background 0.13s;
+    outline: none;
+  }
+  .apple-btn:hover:not(.revealed) { transform: scale(1.14); border-color: rgba(245,230,66,0.5); background: rgba(245,230,66,0.08); }
+  .apple-btn:active:not(.revealed) { transform: scale(0.96); }
+  .apple-btn.correct { border-color: #5cb85c; background: rgba(92,184,92,0.2); animation: pop 0.35s ease; }
+  .apple-btn.wrong { border-color: #e24b4a; background: rgba(226,75,74,0.2); animation: shake 0.4s ease; }
+  .apple-btn.rotten-revealed { border-color: rgba(255,255,255,0.05); opacity: 0.4; }
+  .apple-btn.revealed { cursor: default; }
+
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.25)} 70%{transform:scale(0.92)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+
+  #result-msg { font-size: 15px; font-weight: 500; min-height: 24px; color: #fff; text-align: center; margin-bottom: 1rem; }
+
+  #next-btn, #restart-btn {
+    display: none; width: 100%; padding: 11px;
+    border-radius: 12px; border: 1.5px solid rgba(245,230,66,0.5);
+    background: rgba(245,230,66,0.08); color: #f5e642;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background 0.15s;
+  }
+  #next-btn:hover, #restart-btn:hover { background: rgba(245,230,66,0.18); }
+
+  #game-over { display: none; text-align: center; padding: 1rem 0; }
+  #game-over .go-emoji { font-size: 48px; margin-bottom: 0.75rem; }
+  #game-over h2 { font-size: 22px; font-weight: 600; margin-bottom: 6px; color: #fff; }
+  #game-over .go-sub { font-size: 13px; color: rgba(255,255,255,0.4); margin-bottom: 1.5rem; }
+
+  #score-flash {
+    position: fixed; top: 38%; left: 50%; transform: translate(-50%,-50%);
+    font-size: 30px; font-weight: 700; color: #f5e642;
+    text-shadow: 0 0 12px rgba(245,230,66,0.5);
+    pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 999;
+  }
+  #lives-row { display: flex; gap: 4px; align-items: center; }
+  .heart { font-size: 18px; }
+  .heart.lost { filter: grayscale(1); opacity: 0.3; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <h1>🍎 Olma Topish</h1>
+    <p>Chirimagan olmani toping!</p>
+  </div>
+  <div id="hud">
+    <div class="hud-pill">🏆 Ball: <span id="hud-score">0</span></div>
+    <div class="hud-pill">📊 Daraja: <span id="hud-level">1</span></div>
+    <div class="hud-pill" id="timer-pill">⏱ <span class="tval" id="hud-timer">—</span></div>
+    <div class="hud-pill"><div id="lives-row"></div></div>
+  </div>
+  <div id="game-card">
+    <div id="level-label">DARAJA</div>
+    <div id="level-title"></div>
+    <div id="instruction"></div>
+    <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+    <div id="grid"></div>
+    <div id="result-msg"></div>
+    <button id="next-btn" onclick="buildLevel()"></button>
+    <div id="game-over">
+      <div class="go-emoji">😔</div>
+      <h2>O'yin tugadi!</h2>
+      <p class="go-sub" id="go-score"></p>
+      <button id="restart-btn" onclick="restartGame()">🔄 Qaytadan boshlash</button>
+    </div>
+  </div>
+</div>
+<div id="score-flash"></div>
+
+<script>
+  const APPLE = '🍎';
+  const ROTTEN = '🍏';
+
+  let level = 1, score = 0, lives = 3;
+  let timerInterval = null, timerLeft = 0;
+  let gameActive = false, currentApples = [];
+
+  // Level configs:
+  // Levels 1-5: always 1 row of 5 apples
+  //   lv1: 1 chirik, 4 sog'
+  //   lv2: 2 chirik, 3 sog'
+  //   lv3: 3 chirik, 2 sog'
+  //   lv4: 4 chirik, 1 sog'
+  //   lv5: 4 chirik, 1 sog' — same as lv4 but timer added (20s)
+  // Levels 6+: grid grows, timer shrinks, more apples
+  function getLevelConfig(lvl) {
+    if (lvl === 1) return { rows:1, cols:5, rottenCount:1, timer:null };
+    if (lvl === 2) return { rows:1, cols:5, rottenCount:2, timer:null };
+    if (lvl === 3) return { rows:1, cols:5, rottenCount:3, timer:null };
+    if (lvl === 4) return { rows:1, cols:5, rottenCount:4, timer:null };
+    if (lvl === 5) return { rows:1, cols:5, rottenCount:4, timer:20 };
+
+    const extra = lvl - 5;
+    const rows = Math.min(2 + Math.floor(extra / 3), 6);
+    const cols = Math.min(5 + Math.floor(extra / 2), 9);
+    const total = rows * cols;
+    const goodCount = Math.max(1, Math.round(total * Math.max(0.08, 0.22 - extra * 0.012)));
+    const rottenCount = total - goodCount;
+    const timer = Math.max(5, 22 - extra * 2);
+    return { rows, cols, rottenCount, timer };
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length-1; i>0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  function renderLives() {
+    const el = document.getElementById('lives-row');
+    el.innerHTML = '';
+    for (let i=0;i<3;i++) {
+      const h = document.createElement('span');
+      h.className = 'heart' + (i>=lives?' lost':'');
+      h.textContent = '❤️';
+      el.appendChild(h);
+    }
+  }
+
+  function stopTimer() { if(timerInterval){clearInterval(timerInterval);timerInterval=null;} }
+
+  function startTimer(sec) {
+    stopTimer();
+    timerLeft = sec;
+    const tEl = document.getElementById('hud-timer');
+    const pill = document.getElementById('timer-pill');
+    tEl.textContent = timerLeft+'s';
+    pill.classList.remove('urgent');
+    timerInterval = setInterval(()=>{
+      timerLeft--;
+      tEl.textContent = timerLeft+'s';
+      if(timerLeft<=5) pill.classList.add('urgent');
+      if(timerLeft<=0){stopTimer();timeUp();}
+    },1000);
+  }
+
+  function timeUp() {
+    gameActive=false; revealAll();
+    document.getElementById('result-msg').textContent='⏰ Vaqt tugadi!';
+    lives--;
+    renderLives();
+    if(lives<=0){setTimeout(showGameOver,600);}
+    else{
+      const btn=document.getElementById('next-btn');
+      btn.style.display='block';
+      btn.textContent='➡️ Keyingi daraja';
+    }
+  }
+
+  function revealAll() {
+    currentApples.forEach(a=>{
+      if(!a.elem.classList.contains('correct')&&!a.elem.classList.contains('wrong')){
+        a.elem.textContent = a.isGood ? APPLE : ROTTEN;
+        a.elem.classList.add('revealed', a.isGood?'correct':'rotten-revealed');
+        a.elem.style.cursor='default';
+      }
+    });
+  }
+
+  function scoreFlash(text) {
+    const el=document.getElementById('score-flash');
+    el.textContent=text; el.style.opacity='1';
+    setTimeout(()=>el.style.opacity='0',800);
+  }
+
+  function buildLevel() {
+    stopTimer();
+    gameActive=true;
+    const cfg=getLevelConfig(level);
+    const total=cfg.rows*cfg.cols;
+    const goodCount=total-cfg.rottenCount;
+
+    document.getElementById('level-title').textContent=level+'-daraja';
+    document.getElementById('result-msg').textContent='';
+    document.getElementById('next-btn').style.display='none';
+    document.getElementById('game-over').style.display='none';
+    document.getElementById('hud-level').textContent=level;
+    document.getElementById('hud-score').textContent=score;
+    document.getElementById('timer-pill').classList.remove('urgent');
+    if(!cfg.timer) document.getElementById('hud-timer').textContent='—';
+    document.getElementById('progress-bar').style.width=Math.min(100,(level/20)*100)+'%';
+    renderLives();
+
+    let desc='';
+    if(goodCount===1)
+      desc=`${total} ta olmadan faqat 1 tasi sog'. Toping!`;
+    else
+      desc=`${total} ta olmadan ${cfg.rottenCount} tasi chirik. Sog'larini toping!`;
+    if(cfg.timer) desc+=' ⏱ '+cfg.timer+' soniya!';
+    document.getElementById('instruction').textContent=desc;
+
+    // Build types array
+    const types=[];
+    for(let i=0;i<cfg.rottenCount;i++) types.push(false);
+    for(let i=0;i<goodCount;i++) types.push(true);
+    shuffle(types);
+
+    currentApples=[];
+    const grid=document.getElementById('grid');
+    grid.innerHTML='';
+    let idx=0;
+    for(let r=0;r<cfg.rows;r++){
+      const rowEl=document.createElement('div');
+      rowEl.className='row';
+      for(let c=0;c<cfg.cols&&idx<types.length;c++,idx++){
+        const isGood=types[idx];
+        const btn=document.createElement('button');
+        btn.className='apple-btn';
+        btn.textContent=APPLE;
+        btn.onclick=()=>handleClick(btn,isGood);
+        rowEl.appendChild(btn);
+        currentApples.push({elem:btn,isGood});
+      }
+      grid.appendChild(rowEl);
+    }
+    if(cfg.timer) startTimer(cfg.timer);
+  }
+
+  function handleClick(btn,isGood){
+    if(!gameActive||btn.classList.contains('revealed')) return;
+    btn.classList.add('revealed'); btn.style.cursor='default';
+    if(isGood){
+      stopTimer(); gameActive=false;
+      btn.textContent=APPLE; btn.classList.add('correct');
+      const pts=level*10;
+      score+=pts;
+      document.getElementById('hud-score').textContent=score;
+      scoreFlash('+'+pts);
+      revealAll();
+      const msgs=['✅ Zo\'r! Sog\' olmani topdingiz!','🎯 Ajoyib! To\'g\'ri tanlov!','🌟 Bravo!'];
+      document.getElementById('result-msg').textContent=msgs[Math.floor(Math.random()*msgs.length)];
+      level++;
+      const nb=document.getElementById('next-btn');
+      nb.style.display='block';
+      nb.textContent='➡️ '+level+'-darajaga o\'tish';
+    } else {
+      btn.textContent=ROTTEN; btn.classList.add('wrong');
+      const msgs=['❌ Bu chirik! Davom eting...','🪲 Chirik olma! Boshqasini bosing.','😬 Xato! Sog\'ini qidiring.'];
+      document.getElementById('result-msg').textContent=msgs[Math.floor(Math.random()*msgs.length)];
+
+      // Check if all good apples are now revealed (shouldn't happen — but if all wrong clicked = all remaining are good)
+      const remaining = currentApples.filter(a=>!a.elem.classList.contains('revealed'));
+      const allRemainingGood = remaining.every(a=>a.isGood);
+      if(allRemainingGood && remaining.length===0){
+        // all revealed
+      }
+    }
+  }
+
+  function showGameOver(){
+    stopTimer();
+    document.getElementById('grid').innerHTML='';
+    document.getElementById('level-title').textContent='';
+    document.getElementById('instruction').textContent='';
+    document.getElementById('result-msg').textContent='';
+    document.getElementById('next-btn').style.display='none';
+    document.getElementById('game-over').style.display='block';
+    document.getElementById('restart-btn').style.display='block';
+    document.getElementById('go-score').textContent='Umumiy ball: '+score+' | Erishilgan daraja: '+level;
+  }
+
+  function restartGame(){
+    level=1; score=0; lives=3;
+    document.getElementById('game-over').style.display='none';
+    document.getElementById('restart-btn').style.display='none';
+    buildLevel();
+  }
+
+  buildLevel();
+</script>
+</body>
+</html>
